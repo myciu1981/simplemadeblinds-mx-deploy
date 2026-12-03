@@ -62,7 +62,7 @@ try {
 } finally { Pop-Location }
 
 $dist = Join-Path $zrodla 'dist\public'
-foreach ($plik in @('index.html', 'products.html', '404.html', '.htaccess', 'api\leads.php', 'sitemap.xml', 'robots.txt')) {
+foreach ($plik in @('index.html', 'productos.html', 'aviso-de-privacidad.html', 'llms.txt', '404.html', '.htaccess', 'api\leads.php', 'sitemap.xml', 'robots.txt')) {
   if (-not (Test-Path (Join-Path $dist $plik))) {
     throw "Build nie zostawił $plik w $dist"
   }

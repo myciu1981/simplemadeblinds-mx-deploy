@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
   <head>
     <meta charset="UTF-8" />
-    <!-- Accessibility fix: maximum-scale=5 allows users to zoom (was =1 which blocks zoom) -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5" />
-    <meta name="robots" content="noindex, follow" />
 
+    <!-- Title, description, canonical, og:url and JSON-LD below are placeholders
+         for the home page. script/prerender.mjs rewrites them for every route
+         from the Spanish content in client/src/content. -->
     <title>404 | Simple Made Blinds Mexico</title>
     <meta name="description" content="Página no encontrada." />
 
@@ -26,105 +27,17 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#1A355C" />
 
-    <!-- Products are listed as Service, not Product: Google validates Product
-         for merchant/snippet rich results and flagged all of them as invalid
-         without price, reviews or ratings, which we do not publish. -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": ["LocalBusiness", "HomeAndConstructionBusiness"],
-      "name": "Simple Made Blinds Mexico",
-      "alternateName": "SMB MX",
-      "description": "Persianas europeas de aluminio fabricadas en Europa por Fart Produkt (Polonia): persianas de seguridad enrollables con clases de resistencia a la intrusión RC2/RC3 (EN 1627), persianas venecianas exteriores, cortinas enrollables exteriores y mosquiteros. Proyectos para desarrollos, hoteles y residencias en México.",
-      "url": "https://simplemadeblinds.mx/",
-      "logo": "https://simplemadeblinds.mx/logo.png",
-      "image": "https://simplemadeblinds.mx/opengraph.jpg",
-      "telephone": "+52-81-2590-1796",
-      "email": "info@simplemadeblinds.mx",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "Cambridge 103",
-        "postalCode": "64349",
-        "addressLocality": "Monterrey",
-        "addressRegion": "Nuevo León",
-        "addressCountry": "MX"
-      },
-      "areaServed": [
-        { "@type": "City", "name": "Monterrey" },
-        { "@type": "City", "name": "Guadalajara" },
-        { "@type": "City", "name": "Ciudad de México" },
-        { "@type": "State", "name": "Nuevo León" },
-        { "@type": "State", "name": "Quintana Roo" }
-      ],
-      "sameAs": [
-        "https://www.instagram.com/office_smb"
-      ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+52-81-2590-1796",
-        "contactType": "sales",
-        "availableLanguage": ["Spanish", "Polish", "English"]
-      },
-      "hasOfferCatalog": {
-        "@type": "OfferCatalog",
-        "name": "Persianas exteriores de aluminio",
-        "itemListElement": [
-          {
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Persianas europeas de seguridad",
-              "description": "Persianas enrollables exteriores de aluminio con poliuretano; opción con clases RC2/RC3 de resistencia a la intrusión (EN 1627)."
-            }
-          },
-          {
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Persianas venecianas exteriores",
-              "description": "Persianas de lamas orientables de aluminio (C80, Z90) para fachadas."
-            }
-          },
-          {
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Cortinas enrollables exteriores",
-              "description": "Cortina enrollable exterior con tejido técnico y sistema ZIP en las guías."
-            }
-          },
-          {
-            "@type": "Offer",
-            "itemOffered": {
-              "@type": "Service",
-              "name": "Mosquiteros",
-              "description": "Mosquiteros plisados, enrollables, abatibles y de marco fijo de aluminio para puertas y ventanas."
-            }
-          }
-        ]
-      }
-    }
-    </script>
-
-    <!-- DNS prefetch for external domains -->
-    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-    <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
-    <!-- YouTube thumbnail CDN (used by the lazy video facade) -->
-    <link rel="dns-prefetch" href="https://i.ytimg.com" />
-
-    <!-- Non-render-blocking Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@300..700&family=Encode+Sans+Semi+Condensed:wght@300;400;500;600&display=swap" />
-    <link href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@300..700&family=Encode+Sans+Semi+Condensed:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@300..700&family=Encode+Sans+Semi+Condensed:wght@300;400;500;600&display=swap" rel="stylesheet" /></noscript>
-    <script type="module" crossorigin src="/assets/index-DUJVv6B5.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/vendor-query-DuS0LZEi.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-radix-DU2feTXh.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-2CvDRLz1.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-wS7AjZ31.css">
+    <!-- Fonts are self-hosted (client/public/fonts). The two files every
+         Spanish page needs are preloaded; the rest load on demand. -->
+    <link rel="preload" href="/fonts/encode-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/encode-sans-sc-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="robots" content="noindex, nofollow" />
+    <script async src="/ga.js"></script>
+    <script type="module" crossorigin src="/assets/index-Hc-LdhOw.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-Cgg2GOmP.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-BEKDaLd8.css">
   </head>
   <body>
-    <div id="root"><div role="region" aria-label="Notifications (F8)" tabindex="-1" style="pointer-events:none"><ol tabindex="-1" class="fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]"></ol></div><div class="min-h-screen w-full flex items-center justify-center bg-gray-50"><div class="rounded-xl border bg-card text-card-foreground shadow w-full max-w-md mx-4"><div class="p-6 pt-6"><div class="flex mb-4 gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert h-8 w-8 text-red-500" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><h1 class="text-2xl font-bold text-gray-900">404</h1></div><p class="mt-4 text-sm text-gray-600">Esta página no existe. / This page does not exist.</p><a href="/" class="mt-4 inline-block text-sm font-medium text-primary hover:underline">Volver a la página principal</a></div></div></div></div>
+    <div id="root"><link rel="preload" as="image" href="/assets/SMBMX_Logo_v3_Primary-9-KPxqAY.svg"/><div class="min-h-screen flex flex-col pb-[4.25rem] lg:pb-0"><header class="sticky top-0 z-40 bg-background border-b border-line"><div class="bg-navy text-white text-sm"><div class="wrap flex items-center justify-between gap-4 py-1.5"><span class="hidden md:inline">Suministro para proyectos de construcción en todo México · Monterrey, N.L.</span><a href="mailto:info@simplemadeblinds.mx" class="md:hidden underline-offset-4 hover:underline" data-testid="link-email-mobile">info@simplemadeblinds.mx</a><div class="flex items-center gap-4 ml-auto"><a href="mailto:info@simplemadeblinds.mx" class="hidden md:inline underline-offset-4 hover:underline" data-testid="link-email">info@simplemadeblinds.mx</a><div role="group" aria-label="Idioma" class="flex items-center gap-1"><button type="button" aria-pressed="true" class="px-1.5 py-0.5 rounded-[3px] text-sm font-semibold uppercase cursor-pointer bg-white text-navy" data-testid="button-lang-es">es</button><button type="button" aria-pressed="false" class="px-1.5 py-0.5 rounded-[3px] text-sm font-semibold uppercase cursor-pointer text-white hover:underline" data-testid="button-lang-en">en</button><button type="button" aria-pressed="false" class="px-1.5 py-0.5 rounded-[3px] text-sm font-semibold uppercase cursor-pointer text-white hover:underline" data-testid="button-lang-pl">pl</button></div></div></div></div><div class="wrap flex items-center justify-between gap-6 py-3"><a aria-label="Simple Made Blinds Mexico" href="/" class="block shrink-0"><img src="/assets/SMBMX_Logo_v3_Primary-9-KPxqAY.svg" alt="Simple Made Blinds Mexico" class="h-8 lg:h-10 w-auto" width="302" height="40"/></a><nav aria-label="Principal" class="hidden lg:flex items-center gap-7 text-navy font-semibold text-base"><a href="/productos" class="hover:underline underline-offset-4">Productos</a><a href="/como-trabajamos" class="hover:underline underline-offset-4">Cómo trabajamos</a><a href="/nosotros" class="hover:underline underline-offset-4">Nosotros</a><a href="/galeria" class="hover:underline underline-offset-4">Galería</a><a href="/#contacto" class="btn btn-primary" data-testid="button-nav-quote">Cotizar</a></nav><button type="button" class="lg:hidden btn btn-outline min-h-0 py-2 px-3" aria-expanded="false" aria-controls="menu-movil" data-testid="button-menu">Menú</button></div></header><main class="flex-1"><section class="wrap section"><p class="label">404</p><h1 class="mb-4">Página no encontrada</h1><p class="mb-8">La dirección no existe o cambió.</p><div class="flex flex-wrap gap-3"><a href="/" class="btn btn-primary">Ir al inicio</a><a href="/productos" class="btn btn-outline">Productos</a></div></section></main><footer class="bg-powder border-t border-line text-base"><div class="wrap py-12"><div class="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]"><div><img src="/assets/SMBMX_Logo_v3_Primary-9-KPxqAY.svg" alt="Simple Made Blinds Mexico" class="h-8 w-auto mb-5" width="242" height="32" loading="lazy"/><p class="max-w-sm">Sistemas exteriores de protección solar y seguridad de Fart Produkt, fabricados en Polonia. Suministro para proyectos en todo México.</p></div><div><h2 class="text-base font-semibold mb-3">Productos</h2><ul class="space-y-2"><li><a href="/persianas-de-seguridad" class="hover:underline underline-offset-4">Persianas europeas de seguridad</a></li><li><a href="/persianas-venecianas-exteriores" class="hover:underline underline-offset-4">Persianas venecianas exteriores</a></li><li><a href="/cortinas-enrollables-exteriores" class="hover:underline underline-offset-4">Cortinas enrollables exteriores</a></li><li><a href="/mosquiteros" class="hover:underline underline-offset-4">Mosquiteros</a></li><li><a href="/pergola-bioclimatica" class="hover:underline underline-offset-4">Pérgola bioclimática</a></li></ul></div><div><h2 class="text-base font-semibold mb-3">Empresa</h2><ul class="space-y-2"><li><a href="/como-trabajamos" class="hover:underline underline-offset-4">Cómo trabajamos</a></li><li><a href="/nosotros" class="hover:underline underline-offset-4">Nosotros</a></li><li><a href="/galeria" class="hover:underline underline-offset-4">Galería</a></li><li><a href="/aviso-de-privacidad" class="hover:underline underline-offset-4">Aviso de privacidad</a></li></ul></div><div><h2 class="text-base font-semibold mb-3">Contacto</h2><address class="not-italic space-y-2"><p>GRUPO VOES, S.A. de C.V.<br/>Cambridge 103<!-- -->, <!-- -->64346<!-- --> <!-- -->Monterrey<!-- -->, <!-- -->N.L.</p><p><a href="https://wa.me/528125901796" target="_blank" rel="noopener noreferrer" class="hover:underline underline-offset-4" data-testid="link-footer-whatsapp">WhatsApp <!-- -->+52 81 2590 1796</a></p><p><a href="mailto:info@simplemadeblinds.mx" class="hover:underline underline-offset-4">info@simplemadeblinds.mx</a></p><p class="caption">El showroom de Monterrey abre en enero.</p></address></div></div><div class="mt-10 pt-6 border-t border-line flex flex-col-reverse gap-5 md:flex-row md:items-center md:justify-between caption"><p>© 2026 <!-- -->Simple Made Blinds Mexico<!-- -->. <!-- -->Todos los derechos reservados.</p><img src="/brand/endorsement-es.svg" alt="Una marca de GRUPO VOES, S.A. de C.V." class="h-4 w-auto self-start md:self-auto" width="150" height="16" loading="lazy"/></div></div></footer></div></div>
   </body>
 </html>

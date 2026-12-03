@@ -1,14 +1,10 @@
 <?php
 /**
- * Lead form: the PHP counterpart of POST /api/leads from server/routes.ts.
+ * Project quotation form: POST /api/leads (.htaccess rewrites it to this file).
+ * JSON in, 2xx out.
  *
- * cPanel shared hosting cannot run Node, so the Express route was rewritten in
- * PHP. The input and output contract is the same (JSON in, 2xx out), so the
- * front end is unchanged: .htaccess rewrites /api/leads to this file.
- *
- * On Replit each lead went to Postgres. Here it is appended to
- * ~/smb-leads.jsonl (outside public_html) BEFORE any email is attempted, so a
- * lead is never lost to a mail failure.
+ * Each lead is appended to ~/smb-leads.jsonl (outside public_html) BEFORE any
+ * email is attempted, so a lead is never lost to a mail failure.
  *
  * The Resend key lives in ~/smb-config.php, outside the document root: a file
  * in the docroot would be overwritten by every deploy and leak into the repo.
@@ -17,6 +13,11 @@
  * is a mailbox on this same server, so local delivery works. The customer
  * auto-reply is sent only through Resend, because the domain's SPF points at
  * Amazon SES and mail() to outside addresses would land in spam.
+ *
+ * Review copy: when a file named PREVIEW sits in the document root (written by
+ * `node script/build-site.mjs --preview`), submissions are tests. They go to
+ * ~/smb-leads-preview.jsonl, the owner e-mail subject starts with [PRUEBA] and
+ * no auto-reply is sent.
  *
  * Syntax deliberately stays within PHP 7.4 so it does not depend on the
  * version set in MultiPHP Manager.
@@ -27,8 +28,9 @@ declare(strict_types=1);
 const SITE          = 'simplemadeblinds.mx';
 const CONTACT_EMAIL = 'info@simplemadeblinds.mx';
 const SENDER        = 'noreply@simplemadeblinds.mx';
+const CONTACT_NAME  = 'Erick Escamilla';
 
-// Same limit as the Express version: 5 submissions per IP per 10 minutes.
+// 5 submissions per IP per 10 minutes.
 const RATE_LIMIT  = 5;
 const RATE_WINDOW = 600;
 
@@ -91,6 +93,12 @@ function field($value, int $max): string
     return mb_substr(trim((string) $value), 0, $max);
 }
 
+/** A value from a fixed list, or '' when it is not on the list. */
+function choice($value, array $allowed): string
+{
+    return is_string($value) && isset($allowed[$value]) ? $value : '';
+}
+
 function h(string $s): string
 {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
@@ -137,6 +145,53 @@ function sendViaMail(string $to, string $subject, string $html, string $replyTo)
     return mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $html, implode("\r\n", $headers));
 }
 
+// ── Labels (Polish: the owner notification is read by the owner) ───────────
+
+$roleLabels = [
+    'developer'  => 'Deweloper',
+    'architect'  => 'Architekt / biuro projektowe',
+    'hotel'      => 'Hotel',
+    'windows'    => 'Firma okienna',
+    'distributor' => 'Dystrybutor',
+    'installer'  => 'Ekipa montażowa',
+    'contractor' => 'Firma budowlana / wykonawca',
+    'homeowner'  => 'Osoba prywatna',
+    'other'      => 'Inne',
+    // Value sent by the form before November 2026.
+    'otro'        => 'Inne',
+];
+$projectLabels = [
+    'vertical'   => 'Budynek wielorodzinny',
+    'horizontal' => 'Domy / osiedle',
+    'hotel'      => 'Hotel',
+    'commercial' => 'Biura / komercyjny',
+    'renovation' => 'Modernizacja',
+    // Values sent by the form before November 2026.
+    'residential' => 'Residential',
+    'hospitality' => 'Hospitality',
+];
+$productLabels = [
+    'seguridad'   => 'Rolety zewnętrzne W-RZ',
+    'venecianas'  => 'Żaluzje fasadowe W-ŻF',
+    'screen'      => 'Rolety screen W-RS',
+    'mosquiteros' => 'Moskitiery W-M',
+    'pergola'     => 'Pergola ARZ',
+    'garage'      => 'Brama garażowa',
+];
+$openingsLabels = [
+    '1-10'    => '1-10',
+    '11-50'   => '11-50',
+    '51-200'  => '51-200',
+    '200+'    => 'ponad 200',
+    'unknown' => 'jeszcze nie wiadomo',
+];
+$timelineLabels = [
+    '0-3'  => 'do 3 miesięcy',
+    '3-6'  => '3-6 miesięcy',
+    '6-12' => '6-12 miesięcy',
+    '12+'  => 'ponad rok',
+];
+
 // ── Input ──────────────────────────────────────────────────────────────────
 
 $data = json_decode((string) file_get_contents('php://input'), true);
@@ -149,20 +204,45 @@ if (!empty($data['website'])) {
     respond(201, ['ok' => true]);
 }
 
+$products = [];
+if (isset($data['products']) && is_array($data['products'])) {
+    foreach ($data['products'] as $p) {
+        if (is_string($p) && isset($productLabels[$p]) && !in_array($p, $products, true)) {
+            $products[] = $p;
+        }
+    }
+}
+
 $lead = [
     'name'        => field($data['name'] ?? null, 200),
+    'company'     => field($data['company'] ?? null, 200),
+    'role'        => choice($data['role'] ?? null, $roleLabels),
     'email'       => field($data['email'] ?? null, 200),
     'phone'       => field($data['phone'] ?? null, 40),
-    'role'        => field($data['role'] ?? null, 40),
-    'projectType' => field($data['projectType'] ?? null, 40),
+    'city'        => field($data['city'] ?? null, 120),
+    'projectType' => choice($data['projectType'] ?? null, $projectLabels),
+    'products'    => $products,
+    'openings'    => choice($data['openings'] ?? null, $openingsLabels),
+    'timeline'    => choice($data['timeline'] ?? null, $timelineLabels),
     'message'     => field($data['message'] ?? null, 5000),
+    'consent'     => ($data['consent'] ?? false) === true,
     'language'    => field($data['language'] ?? null, 2),
 ];
 if (!in_array($lead['language'], ['es', 'pl', 'en'], true)) {
     $lead['language'] = 'es';
 }
 
-if ($lead['name'] === '' || $lead['role'] === '' || !filter_var($lead['email'], FILTER_VALIDATE_EMAIL)) {
+$homeowner = $lead['role'] === 'homeowner';
+
+// A private person has no company; everyone else must name one.
+if (
+    $lead['name'] === ''
+    || $lead['role'] === ''
+    || $lead['city'] === ''
+    || (!$homeowner && $lead['company'] === '')
+    || !$lead['consent']
+    || !filter_var($lead['email'], FILTER_VALIDATE_EMAIL)
+) {
     respond(400, ['message' => 'Validation error']);
 }
 
@@ -174,50 +254,53 @@ if (rateLimited($ip)) {
 // ── Record first ───────────────────────────────────────────────────────────
 
 $home = privateDir();
+$preview = is_file(dirname(__DIR__) . '/PREVIEW');
 $record = ['createdAt' => date('c')] + $lead + ['ip' => $ip];
 @file_put_contents(
-    $home . '/smb-leads.jsonl',
+    $home . ($preview ? '/smb-leads-preview.jsonl' : '/smb-leads.jsonl'),
     json_encode($record, JSON_UNESCAPED_UNICODE) . "\n",
     FILE_APPEND | LOCK_EX
 );
 
 // ── Owner notification ─────────────────────────────────────────────────────
 
-$roleLabels = [
-    'architect'   => 'Architekt',
-    'developer'   => 'Deweloper',
-    'contractor'  => 'Wykonawca',
-    'distributor' => 'Dystrybutor',
-    'other'       => 'Inne',
-    'otro'        => 'Inne',
-];
-$projectLabels = [
-    'residential' => 'Residential',
-    'commercial'  => 'Commercial',
-    'hospitality' => 'Hospitality',
-];
-
 $row = static function (string $label, string $value): string {
-    return '<tr><td style="padding:10px 0;border-bottom:1px solid #DDDFE3;color:#697080;width:140px;">' . $label
+    return '<tr><td style="padding:10px 0;border-bottom:1px solid #DDDFE3;color:#697080;width:160px;vertical-align:top;">' . $label
         . '</td><td style="padding:10px 0;border-bottom:1px solid #DDDFE3;color:#21242C;">' . $value . '</td></tr>';
 };
 
+$productNames = [];
+foreach ($lead['products'] as $p) {
+    $productNames[] = $productLabels[$p];
+}
+
 $rows = $row('Imię i nazwisko', h($lead['name']))
+    . $row('Firma', h($lead['company'] !== '' ? $lead['company'] : '—'))
+    . $row('Działalność', h($roleLabels[$lead['role']]))
+    . $row('Miasto i stan', h($lead['city']))
     . $row('Email', '<a href="mailto:' . h($lead['email']) . '" style="color:#1A355C;">' . h($lead['email']) . '</a>')
     . $row('Telefon', h($lead['phone'] !== '' ? $lead['phone'] : '—'))
-    . $row('Rola', h($roleLabels[$lead['role']] ?? $lead['role']))
-    . ($lead['projectType'] !== '' ? $row('Typ projektu', h($projectLabels[$lead['projectType']] ?? $lead['projectType'])) : '')
+    . ($lead['projectType'] !== '' ? $row('Rodzaj projektu', h($projectLabels[$lead['projectType']])) : '')
+    . ($productNames ? $row('Produkty', h(implode(', ', $productNames))) : '')
+    . ($lead['openings'] !== '' ? $row('Liczba otworów', h($openingsLabels[$lead['openings']])) : '')
+    . ($lead['timeline'] !== '' ? $row('Termin budowy', h($timelineLabels[$lead['timeline']])) : '')
     . ($lead['message'] !== '' ? $row('Wiadomość', nl2br(h($lead['message']))) : '')
+    . $row('Aviso de privacidad', 'zaakceptowane')
     . $row('Język', strtoupper($lead['language']));
+
+$heading = $homeowner ? 'Zapytanie od osoby prywatnej (lista oczekujących na montera)' : 'Nowe zapytanie o wycenę projektu';
 
 $ownerHtml = '<div style="font-family:\'Segoe UI\',Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;">'
     . '<div style="background:#1A355C;padding:24px 32px;"><h1 style="color:#ffffff;margin:0;font-size:20px;font-weight:400;">Simple Made Blinds Mexico</h1></div>'
-    . '<div style="padding:32px;"><h2 style="color:#1A355C;font-size:18px;margin:0 0 24px;">Nowe zapytanie z formularza</h2>'
+    . '<div style="padding:32px;"><h2 style="color:#1A355C;font-size:18px;margin:0 0 24px;">' . $heading . '</h2>'
     . '<table style="width:100%;border-collapse:collapse;">' . $rows . '</table>'
-    . '<p style="margin-top:24px;font-size:13px;color:#697080;">Wiadomość wysłana automatycznie z formularza na stronie ' . SITE . '</p>'
+    . '<p style="margin-top:24px;font-size:13px;color:#697080;">Wiadomość wysłana automatycznie z formularza na stronie ' . SITE
+    . ($preview ? ' (KOPIA TESTOWA)' : '') . '</p>'
     . '</div></div>';
 
-$ownerSubject = 'Nowe zapytanie od ' . $lead['name'];
+$from = $lead['company'] !== '' ? $lead['name'] . ' (' . $lead['company'] . ')' : $lead['name'];
+$ownerSubject = ($preview ? '[PRUEBA] ' : '')
+    . ($homeowner ? 'Osoba prywatna: ' : 'Zapytanie o wycenę: ') . $from . ', ' . $lead['city'];
 
 $config = @include $home . '/smb-config.php';
 $apiKey = is_array($config) && isset($config['resend_api_key']) ? (string) $config['resend_api_key'] : '';
@@ -259,32 +342,38 @@ if (!$sent) {
         date('c') . "\t" . $problem . "\t" . json_encode($lead, JSON_UNESCAPED_UNICODE) . "\n",
         FILE_APPEND | LOCK_EX
     );
-    // The lead is already in smb-leads.jsonl; the visitor still sees an error
-    // so they use WhatsApp or email instead of assuming it went through.
+    // The lead is already recorded; the visitor still sees an error so they
+    // use WhatsApp or email instead of assuming it went through.
     respond(500, ['message' => 'Internal server error']);
 }
 
 // ── Customer auto-reply (Resend only; its failure must not fail the lead) ──
 
-if ($apiKey !== '') {
+if ($apiKey !== '' && !$preview) {
     $content = [
         'es' => [
-            'subject'  => 'Gracias por su consulta',
-            'greeting' => 'Hola %s,',
-            'body'     => 'Gracias por contactarnos. Hemos recibido su solicitud y nuestro equipo se pondrá en contacto con usted a la brevedad posible.',
-            'sub'      => 'Mientras tanto, si tiene alguna pregunta adicional, no dude en enviarla a:',
+            'subject'   => 'Recibimos su solicitud',
+            'greeting'  => 'Hola %s:',
+            'body'      => 'Recibimos su solicitud de cotización. Le responderá ' . CONTACT_NAME . ' por correo o por WhatsApp. Si ya tiene planos o medidas de los vanos, puede enviarlos en respuesta a este correo.',
+            'homeowner' => 'Recibimos sus datos. Vendemos a través de arquitectos e instaladores; le avisaremos cuando haya un instalador asociado en su zona.',
+            'sub'       => 'Para cualquier duda, escríbanos a',
+            'tagline'   => 'Sistemas exteriores para proyectos de construcción',
         ],
         'pl' => [
-            'subject'  => 'Dziękujemy za zapytanie',
-            'greeting' => 'Dzień dobry %s,',
-            'body'     => 'Dziękujemy za kontakt. Otrzymaliśmy Twoje zapytanie i nasz zespół skontaktuje się z Tobą najszybciej jak to możliwe.',
-            'sub'      => 'W międzyczasie, jeśli masz dodatkowe pytania, wyślij je na adres:',
+            'subject'   => 'Otrzymaliśmy zapytanie',
+            'greeting'  => 'Dzień dobry %s,',
+            'body'      => 'Otrzymaliśmy zapytanie o wycenę. Odpowie ' . CONTACT_NAME . ', e-mailem lub przez WhatsApp. Jeśli mają Państwo rysunki lub wymiary otworów, można je przesłać w odpowiedzi na tę wiadomość.',
+            'homeowner' => 'Otrzymaliśmy Państwa dane. Sprzedajemy przez architektów i monterów; damy znać, gdy w okolicy pojawi się współpracujący monter.',
+            'sub'       => 'W razie pytań prosimy o kontakt:',
+            'tagline'   => 'Systemy zewnętrzne dla inwestycji budowlanych',
         ],
         'en' => [
-            'subject'  => 'Thank you for your inquiry',
-            'greeting' => 'Hello %s,',
-            'body'     => 'Thank you for contacting us. We have received your request and our team will get back to you as soon as possible.',
-            'sub'      => 'In the meantime, if you have any additional questions, feel free to send them to:',
+            'subject'   => 'We have received your request',
+            'greeting'  => 'Hello %s,',
+            'body'      => 'We have received your quotation request. ' . CONTACT_NAME . ' will answer you by e-mail or WhatsApp. If you already have drawings or opening sizes, you can send them in reply to this message.',
+            'homeowner' => 'We have received your details. We sell through architects and installers; we will let you know when there is a partner installer in your area.',
+            'sub'       => 'If you have any questions, write to',
+            'tagline'   => 'Exterior systems for construction projects',
         ],
     ];
     $t = $content[$lead['language']];
@@ -294,15 +383,15 @@ if ($apiKey !== '') {
         . '<div style="background:#1A355C;padding:22px;text-align:center;"><img src="https://' . SITE . '/logo-email.png" alt="Simple Made Blinds Mexico" style="max-width:240px;height:auto;display:block;margin:0 auto;" /></div>'
         . '<div style="padding:40px 32px;">'
         . '<h2 style="color:#1A355C;font-size:20px;margin:0 0 20px;font-weight:600;">' . h(sprintf($t['greeting'], $firstName)) . '</h2>'
-        . '<p style="color:#21242C;line-height:1.6;margin:0 0 20px;font-size:16px;">' . $t['body'] . '</p>'
-        . '<p style="color:#21242C;line-height:1.6;margin:0 0 24px;font-size:16px;">' . $t['sub']
+        . '<p style="color:#21242C;line-height:1.6;margin:0 0 20px;font-size:16px;">' . h($homeowner ? $t['homeowner'] : $t['body']) . '</p>'
+        . '<p style="color:#21242C;line-height:1.6;margin:0 0 24px;font-size:16px;">' . h($t['sub'])
         . ' <a href="mailto:' . CONTACT_EMAIL . '" style="color:#1A355C;text-decoration:underline;font-weight:500;">' . CONTACT_EMAIL . '</a></p>'
         . '<div style="border-top:1px solid #DDDFE3;margin-top:32px;padding-top:24px;"><p style="color:#697080;font-size:14px;margin:0;line-height:1.5;">'
-        . '<strong style="color:#697080;">Simple Made Blinds Mexico</strong><br />European-engineered shading solutions<br />'
+        . '<strong style="color:#697080;">Simple Made Blinds Mexico</strong><br />' . h($t['tagline']) . '<br />'
         . '<a href="https://' . SITE . '" style="color:#1A355C;text-decoration:none;">' . SITE . '</a></p></div>'
         . '</div></div>';
 
-    // Resend allows 2 requests per second; the Express version waited 3 s.
+    // Resend allows 2 requests per second.
     sleep(1);
     list($replied, $replyProblem) = sendViaResend($apiKey, [
         'from'     => 'Simple Made Blinds Mexico <' . SENDER . '>',

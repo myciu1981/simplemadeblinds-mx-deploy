@@ -10,6 +10,9 @@
 </IfModule>
 
 Options -Indexes
+# Without this Apache content negotiation could answer /productos with
+# productos.html before the rules below run, skipping the redirects.
+Options -MultiViews
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
@@ -24,20 +27,31 @@ Options -Indexes
     RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
     RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 
-    # Lead form. The front end posts to /api/leads - on Replit that was Express,
-    # here it is PHP. Same URL, same JSON contract, front end unchanged.
+    # Lead form. The front end posts to /api/leads; on cPanel that is PHP.
     RewriteRule ^api/leads/?$ /api/leads.php [L]
 
-    # /products is prerendered to products.html. The canonical URL has no
-    # trailing slash and no extension, so both variants redirect to it.
-    RewriteRule ^products/$ /products [L,R=301]
-    RewriteCond %{THE_REQUEST} \s/products\.html[\s?] [NC]
-    RewriteRule ^ /products [L,R=301]
-    RewriteRule ^products$ /products.html [L]
+    # The English route names used until November 2026.
+    RewriteRule ^products/?$ /productos [L,R=301]
+    RewriteRule ^products\.html$ /productos [L,R=301]
 
     # Old Replit-era /index.html links go to the root.
     RewriteCond %{THE_REQUEST} \s/index\.html[\s?] [NC]
     RewriteRule ^ / [L,R=301]
+
+    # Every page is prerendered to <name>.html and served at /<name>: no
+    # extension, no trailing slash. Both other spellings redirect to it.
+    # A new page needs no new rule here.
+    RewriteCond %{THE_REQUEST} \s/([a-z0-9-]+)\.html[\s?] [NC]
+    RewriteCond %{DOCUMENT_ROOT}/%1.html -f
+    RewriteRule ^ /%1 [L,R=301]
+
+    RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+    RewriteRule ^([a-z0-9-]+)/$ /$1 [L,R=301]
+
+    # /404 and /index are not pages: they fall through to the real 404.
+    RewriteCond $1 !^(404|index)$
+    RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+    RewriteRule ^([a-z0-9-]+)$ /$1.html [L]
 </IfModule>
 
 # Every route is a real file, so an unknown URL gets a real 404, not the
@@ -56,11 +70,24 @@ ErrorDocument 404 /404.html
     Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), interest-cohort=()"
     Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
 
+    # Content Security Policy, REPORT-ONLY for now: the browser logs what the
+    # policy would block (DevTools console) and blocks nothing. After a week
+    # of clean consoles on the live site, rename the header to
+    # Content-Security-Policy. The site loads everything from itself except
+    # the YouTube thumbnail, the YouTube player after a click, and Google
+    # Analytics (googletagmanager.com, google-analytics.com).
+    Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com https://www.googletagmanager.com https://*.google-analytics.com; font-src 'self'; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; frame-src https://www.youtube-nocookie.com; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+
     # Names in assets/ carry a content hash - safe to cache for a year.
     SetEnvIf Request_URI "^/assets/" LONG_CACHE
     # Gallery thumbnails too (script/gallery-thumbs.mjs).
     SetEnvIf Request_URI "^/gallery/thumbs/" LONG_CACHE
     Header set Cache-Control "public, max-age=31536000, immutable" env=LONG_CACHE
+
+    # Fonts keep fixed names but never change: a year.
+    <FilesMatch "\.woff2$">
+        Header set Cache-Control "public, max-age=31536000"
+    </FilesMatch>
 
     # Gallery, PDFs, favicon and og image keep fixed names: a week, so a
     # replaced file still reaches returning visitors.
@@ -68,9 +95,14 @@ ErrorDocument 404 /404.html
         Header set Cache-Control "public, max-age=604800" env=!LONG_CACHE
     </FilesMatch>
 
-    # HTML and gallery.json must always revalidate, or a deploy would not
-    # reach returning visitors.
-    <FilesMatch "\.(html|xml|txt|json)$">
+    # HTML: five minutes. The host answers slowly (0.7-1.3 s to first byte),
+    # so a repeat view within five minutes skips that wait. Cost: a deploy can
+    # take up to five minutes to show for someone who has just visited.
+    <FilesMatch "\.html$">
+        Header set Cache-Control "public, max-age=300"
+    </FilesMatch>
+
+    <FilesMatch "\.(xml|txt|json)$">
         Header set Cache-Control "no-cache, must-revalidate"
     </FilesMatch>
 
@@ -78,5 +110,10 @@ ErrorDocument 404 /404.html
         Header set Cache-Control "no-store"
     </FilesMatch>
 </IfModule>
+
+# The preview marker is for leads.php only.
+<Files "PREVIEW">
+    Require all denied
+</Files>
 
 AddDefaultCharset UTF-8
