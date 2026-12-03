@@ -380,7 +380,12 @@ if ($apiKey !== '' && !$preview) {
     $firstName = explode(' ', $lead['name'])[0];
 
     $customerHtml = '<div style="font-family:\'Segoe UI\',Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #DDDFE3;border-radius:8px;overflow:hidden;">'
-        . '<div style="background:#1A355C;padding:22px;text-align:center;"><img src="https://' . SITE . '/logo-email.png" alt="Simple Made Blinds Mexico" style="max-width:240px;height:auto;display:block;margin:0 auto;" /></div>'
+        // Outlook ignores max-width and div padding: the logo needs width/height
+        // attributes (the file is 2400 x 317) and the band is a table cell.
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>'
+        . '<td align="center" bgcolor="#1A355C" style="background:#1A355C;padding:24px;">'
+        . '<img src="https://' . SITE . '/logo-email.png" alt="Simple Made Blinds Mexico" width="240" height="32" style="width:240px;height:32px;max-width:240px;display:block;margin:0 auto;border:0;" />'
+        . '</td></tr></table>'
         . '<div style="padding:40px 32px;">'
         . '<h2 style="color:#1A355C;font-size:20px;margin:0 0 20px;font-weight:600;">' . h(sprintf($t['greeting'], $firstName)) . '</h2>'
         . '<p style="color:#21242C;line-height:1.6;margin:0 0 20px;font-size:16px;">' . h($homeowner ? $t['homeowner'] : $t['body']) . '</p>'
